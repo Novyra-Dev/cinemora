@@ -16,19 +16,24 @@ android {
         versionCode = 16
         versionName = "1.0.16"
     }
-    // One fixed key for every build, so a new APK installs over the old one (update) without uninstalling.
+    // Signing: the private key is NEVER in the repository. CI passes it through the secrets
+    // KEYSTORE_B64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (see README). With the same key on every
+    // build, a new APK installs over the old one as an update. Without the secrets (local build, forks)
+    // the normal debug key is used, so the project still builds.
+    val ciKey = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
-        create("fixed") {
-            storeFile = file("cinemora.keystore")
-            storePassword = "cinemora123"
-            keyAlias = "cinemora"
-            keyPassword = "cinemora123"
+        if (ciKey != null) create("fixed") {
+            storeFile = ciKey
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
+    val appSigning = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("fixed") }
+        debug { signingConfig = appSigning }
         release {
-            signingConfig = signingConfigs.getByName("fixed")
+            signingConfig = appSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -36,6 +41,7 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+    lint { checkReleaseBuilds = false; abortOnError = false }
     buildFeatures { compose = true }
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }

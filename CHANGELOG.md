@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Signing key moved to GitHub secrets (the repository is public); CI publishes the release APK to GitHub Releases.
+
 ## 1.0.16
 - Latest release. See the version history below for earlier changes.
 
